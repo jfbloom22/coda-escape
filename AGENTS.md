@@ -1,10 +1,10 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-The ETL code lives in `coda_to_outline/`. `main.py` orchestrates the three phases by shelling into `extract_from_coda.py`, `convert_to_markdown.py`, and `upload_to_outline.py`. Shared helpers (API clients, Markdown conversion, retry logic) sit in `coda_to_outline/utils/`. Runtime artifacts land in `coda_to_outline/data/raw/` for source exports and `coda_to_outline/data/markdown/` for cleaned documents; these folders are created on demand but are safe to purge between runs. Use `scripts/` for product requirement notes and `tasks/` for work plans—avoid committing experimental code there. Keep secrets in `.env`, modeled after `.env.example`.
+The ETL code lives in `coda_to_outline/`. `main.py` orchestrates the two phases by shelling into `extract_from_coda.py` and `upload_to_outline.py`. Shared helpers (API clients, retry logic) sit in `coda_to_outline/utils/`. Runtime artifacts land in `coda_to_outline/data/raw/`; this folder is created on demand and is safe to purge between runs. Use `scripts/` for product requirement notes and `tasks/` for work plans—avoid committing experimental code there. Keep secrets in `.env`, modeled after `.env.example`.
 
 ## Build, Test, and Development Commands
-- `pip install -r requirements.txt` — install the minimal runtime stack (`requests`, `python-dotenv`, `markdownify`).
+- `uv sync` — create/refresh the `.venv` environment with the minimal runtime stack (`requests`, `python-dotenv`).
 - `python main.py --doc-ids DOC1 DOC2 --collection-id XXXXX` — run the full pipeline; combine with `--skip-*` flags to resume phases.
 - `python extract_from_coda.py --output-dir ./data/raw` — pull raw Markdown + table JSON directly.
 - `python upload_to_outline.py --input-dir ./data/markdown --dry-run` — validate Outline payloads without creating docs.
