@@ -39,8 +39,9 @@ Outputs:
 	• title
 	• page_id
 	• doc_id
-	• rendered markdown_content
+	• rendered markdown_content (via HTML export so inline images retain their CDN URLs)
 	• Table exports as JSON per table (columns + rows)
+	• Page manifest JSON capturing hierarchy (doc id, page id, parent id, ordering, filename)
 
 Output location: ./data/raw/ or configurable output directory
 
@@ -67,7 +68,9 @@ Outputs:
 
 Key steps:
 	• get_collections() – fetch to validate collection
-	• create_document(title, content, collection_id) – upload Markdown
+	• load per-doc manifest to determine parentDocumentId relationships
+	• Optionally delete existing docs in the target collection before uploading (replace mode)
+	• create_document(title, content, collection_id, parentDocumentId, publish) – upload Markdown
 
 Optional:
 	• Support mapping Coda → Outline folder structure
@@ -102,6 +105,7 @@ python-dotenv
 CODA_API_TOKEN=your_coda_token
 OUTLINE_API_TOKEN=your_outline_token
 OUTLINE_API_URL=https://your-outline-instance/api
+OUTLINE_COLLECTION_ID=from-coda-p63NwZRvn2
 
 ⸻
 
