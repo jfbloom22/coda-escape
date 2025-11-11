@@ -1,4 +1,5 @@
 import io
+import logging
 import os
 import time
 import zipfile
@@ -9,6 +10,7 @@ from dotenv import load_dotenv
 from utils.retry import retry
 
 load_dotenv()
+logger = logging.getLogger('extract_from_coda')
 
 class CodaAPI:
     def __init__(self, api_token=None):
@@ -27,7 +29,7 @@ class CodaAPI:
         if self.rate_limit_remaining <= 1:
             wait_time = max(0, self.rate_limit_reset - time.time())
             if wait_time > 0:
-                print(f'Rate limit reached. Waiting {wait_time:.2f} seconds...')
+                logger.warning(f'Rate limit reached. Waiting {wait_time:.2f} seconds...')
                 time.sleep(wait_time + 1)
 
     @retry(

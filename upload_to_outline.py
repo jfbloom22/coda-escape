@@ -9,7 +9,7 @@ from utils.outline_api import OutlineAPI
 from utils.logging_config import configure_logger
 
 logger = configure_logger('upload_to_outline')
-DEFAULT_COLLECTION_ID = os.getenv('OUTLINE_COLLECTION_ID') or 'from-coda-p63NwZRvn2'
+DEFAULT_COLLECTION_ID = os.getenv('OUTLINE_COLLECTION_ID')
 
 
 def load_manifest_entries(input_path: Path) -> List[Dict]:

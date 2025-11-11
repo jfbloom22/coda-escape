@@ -1,53 +1,64 @@
 # Coda to Outline ETL Pipeline
 
-A one-time-use Python ETL pipeline to extract content from Coda (as Markdown), and upload it to Outline. For contribution workflow, coding style, and release expectations, see [AGENTS.md](../AGENTS.md).
+One-off Python scripts that pull pages + tables from the Coda API (as Markdown/JSON) and push them into an Outline collection. The tooling is intentionally simple—run it locally, inspect the generated files, and only then hit Outline. For coding style, review expectations, and background, see [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Setup
+## Quick Start
 
-1. Copy `.env.example` to `.env` and fill in your API tokens, Outline URL, and the target Outline collection ID (defaults to the "From Coda" collection).
-2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if you don't already have it.
-3. Create the virtual environment and install dependencies:
+1. Copy `.env.example` to `.env`, then fill in `CODA_API_TOKEN`, `OUTLINE_API_TOKEN`, `OUTLINE_API_URL`, and the Outline `OUTLINE_COLLECTION_ID` you plan to target (there is no baked-in default).
+2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and sync dependencies:
    ```sh
    uv sync
    ```
-4. Activate the environment when running scripts:
+3. Activate the venv (`source .venv/bin/activate`) or prefix commands with `uv run ...`.
+4. Extract, inspect, and upload:
    ```sh
-   source .venv/bin/activate  # or use `uv run ...`
+   uv run python main.py --doc-ids <DOC_ID> --skip-upload
+   ls data/raw  # review markdown + manifests
+   uv run python main.py --skip-extract --collection-id <OUTLINE_COLLECTION_ID> --dry-run
+   uv run python main.py --skip-extract --collection-id <OUTLINE_COLLECTION_ID> --publish --replace-collection
    ```
-5. Run the scripts in order:
-   - `extract_from_coda.py`
-   - `upload_to_outline.py`
 
-## Project Structure
+## Architecture (High Level)
 
-- `extract_from_coda.py`: Extracts page content from Coda API as Markdown, writes table JSON, and produces per-doc page manifests with hierarchy metadata
-- `upload_to_outline.py`: Uploads Markdown to Outline while mirroring the Coda page hierarchy via the manifests
-- `utils/`: Shared helpers (API clients, retry logic)
-- `data/raw/`: Extracted Markdown files and table JSON files
+| Phase | What Happens | Key Artifacts |
+| --- | --- | --- |
+| Extraction (`extract_from_coda.py`) | Lists docs/pages, exports each page as HTML→Markdown (with an inline SVG/IMG-friendly fallback), dumps every table as JSON. | `data/raw/<doc>_<page>.md`, `data/raw/<doc>_table_<table>.json`, `data/raw/<doc>_pages_manifest.json` |
+| Upload (`upload_to_outline.py`) | Reads manifests to recreate hierarchies, optionally purges the destination collection, and uploads each Markdown file to Outline (or simulates in `--dry-run`). | Outline documents + dry-run logs |
 
-## Running the ETL Pipeline Step-by-Step
+Each manifest entry looks like:
 
-You can run each step of the pipeline individually using the `main.py` script and the `--skip-` flags. This allows you to review the output after each phase before proceeding.
-
-### 1. Extract from Coda (Markdown and tables)
-```sh
-uv run python main.py --skip-upload
+```json
+{
+  "doc_id": "doc-123",
+  "page_id": "page-456",
+  "page_name": "Spec",
+  "parent_page_id": null,
+  "order": 1,
+  "file_name": "doc-123_page-456.md"
+}
 ```
-- Output: Markdown files and table JSON files in `data/raw/`
 
-### 2. Upload to Outline (after extraction)
+The uploader sorts by depth → order → name so children are always created after their parents. If no manifest is present, it falls back to a flat alphabetical upload.
+
+## Running Locally
+
+- **Extract only:** `uv run python main.py --skip-upload`
+- **Upload only:** `uv run python main.py --skip-extract --collection-id <ID> [--publish] [--replace-collection]`
+- **Dry run:** add `--dry-run` to print would-be uploads without touching Outline.
+- **Direct scripts:** `uv run python extract_from_coda.py --doc-ids ...`, `uv run python upload_to_outline.py --input-dir ./data/raw --collection-id ...`
+
+Logs live in `logs/coda_to_outline.log` and are replaced on every run, so capture them immediately if you need to share output.
+
+## Testing
+
+This repo now includes lightweight smoke tests meant to validate the manifest planner and Markdown rendering helpers without hitting the real APIs. Install deps with `uv sync` (pytest ships with the default environment) and run:
+
 ```sh
-uv run python main.py --skip-extract --collection-id <your_outline_collection_id> --publish --replace-collection
+uv run pytest
 ```
-- Output: Documents created in Outline (add `--publish` so they appear immediately rather than as drafts, and `--replace-collection` to wipe the collection before the upload so reruns stay clean)
-> Tip: If `OUTLINE_COLLECTION_ID` is set in `.env` (or you want the default `from-coda-p63NwZRvn2` collection), you can omit `--collection-id`.
 
-Each extraction run creates `<doc_id>_pages_manifest.json` in `data/raw/`. The uploader reads those manifests to recreate the original page nesting (using `parentDocumentId` in Outline). If a manifest is missing, the uploader falls back to flat uploads ordered by filename.
+Because this project targets local one-off runs, tests rely on small fakes/mocks rather than full integration coverage.
 
-### 3. (Optional) Dry Run Upload
-```sh
-uv run python main.py --skip-extract --collection-id <your_outline_collection_id> --dry-run --replace-collection
-```
-- Output: Simulates the purge + upload sequence without touching Outline
+## Contributing
 
-After each step, review the output in the corresponding directory before proceeding to the next phase. 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, code style, and validation checklist. Pull requests should include the commands/logs you ran plus any throwaway Outline collection IDs that reviewers might need.
