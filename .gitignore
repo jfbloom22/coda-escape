@@ -51,8 +51,8 @@ htmlcov/
 .DS_Store
 
 # Runtime data outputs
-coda_to_outline/data/raw/
-coda_to_outline/data/markdown/
+data/
+
 
 # Task files
 tasks.json
