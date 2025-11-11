@@ -1,0 +1,136 @@
+🎯 Objective
+
+Build a one-time-use Python ETL pipeline that:
+	1. Extracts page/document content from a Coda workspace via the Coda API.
+	2. Transforms the content (HTML/structured JSON) into clean Markdown format.
+	3. Loads the converted Markdown documents into an Outline knowledge base using the Outline API.
+
+This is a readable, scriptable, and modular tool designed for developer use, with clean separation between stages.
+
+⸻
+
+✅ Success Criteria
+	• Successfully extract all pages from selected Coda docs (or all docs).
+	• Convert each page's content into accurate and readable Markdown.
+	• Upload each converted page into Outline as a document, preserving:
+	• Title
+	• Document content
+	• Optional: folder/collection hierarchy
+	• Handle rate limits, auth, and errors gracefully.
+	• Minimal dependencies, no UI needed — CLI + logging is sufficient.
+	• Easy to run locally using .env file and standard Python tools.
+
+⸻
+
+🧱 Script Breakdown
+
+⸻
+
+1. extract_from_coda.py
+
+Purpose: Pull data from the Coda API and save raw page HTML/structured content locally.
+
+Inputs:
+	• Coda API token (from .env)
+	• Optional: list of specific doc_ids or doc_names
+
+Outputs:
+	• JSON files containing:
+	• title
+	• page_id
+	• doc_id
+	• raw html_content (or structured block content)
+
+Output location: ./data/raw/ or configurable output directory
+
+Key functions:
+	• list_docs()
+	• get_doc_pages(doc_id)
+	• get_page_content(doc_id, page_id)
+	• Write each page to raw/{doc_id}_{page_id}.json
+
+⸻
+
+2. convert_to_markdown.py
+
+Purpose: Transform raw HTML/structured Coda page content to clean Markdown.
+
+Inputs:
+	• JSON files from ./data/raw/
+
+Outputs:
+	• Markdown files in ./data/markdown/:
+	• Filename: {doc_id}_{page_id}.md
+	• Includes original title in front matter or filename
+
+Markdown conversion tools:
+	• markdownify, html2text, or custom parser (if using Coda block API)
+
+Bonus:
+	• Log and report any conversion issues (e.g., complex tables or embeds)
+	• Allow optional CLI param to reprocess a specific file
+
+⸻
+
+3. upload_to_outline.py
+
+Purpose: Upload converted Markdown files to Outline via API.
+
+Inputs:
+	• Markdown files in ./data/markdown/
+	• Outline API token, Outline base URL (from .env)
+	• Target collection_id (can be CLI param or hardcoded)
+
+Outputs:
+	• Documents created in Outline
+	• Log of document IDs created, errors, or skipped uploads
+
+Key steps:
+	• get_collections() – fetch to validate collection
+	• create_document(title, content, collection_id) – upload Markdown
+
+Optional:
+	• Support mapping Coda → Outline folder structure
+	• Set publish=True if docs should be immediately live
+
+⸻
+
+📁 Project Structure
+
+coda_to_outline/
+├── extract_from_coda.py
+├── convert_to_markdown.py
+├── upload_to_outline.py
+├── utils/
+│   ├── coda_api.py
+│   ├── markdown_converter.py
+│   └── outline_api.py
+├── data/
+│   ├── raw/
+│   └── markdown/
+├── .env
+└── requirements.txt
+
+⸻
+
+📦 Dependencies
+
+requests
+python-dotenv
+markdownify   # or html2text
+
+⸻
+
+⚙️ .env File
+
+CODA_API_TOKEN=your_coda_token
+OUTLINE_API_TOKEN=your_outline_token
+OUTLINE_API_URL=https://your-outline-instance/api
+
+⸻
+
+🔄 Optional Features
+	• Retry + rate limit handling
+	• Progress bar (e.g., tqdm)
+	• CLI args for file paths or doc filtering
+	• Simple test mode (dry run, no upload) 
